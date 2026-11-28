@@ -1,4 +1,4 @@
 window.surveyConfig = {
-  url: "https://ixmcugwolojasdvjxvyn.supabase.co",
-  publishableKey: "sb_publishable_f9htXjAeWzfPLQHanpkPlw_Ru9cXBoI"
+  url: "https://bxidvrwnigthrhshenfq.supabase.co",
+  publishableKey: "sb_publishable_xE1zI5YiYoGu_MkNCtiing_e7wAxsU_"
 };
