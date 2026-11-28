@@ -19,6 +19,15 @@
     :focus-visible { outline: 3px solid #286c50; outline-offset: 3px; }
     #status { margin: 0; }
     #status:empty { display: none; }
+    .results { margin-top: 36px; padding-top: 20px; border-top: 1px solid #d7e2da; }
+    .results-grid[hidden] { display: none; }
+    .results h2 { margin: 0 0 8px; }
+    .results h3 { font-size: 1rem; margin: 0 0 8px; }
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 20px; }
+    .results dl { margin: 0; }
+    .results-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #edf3ee; }
+    .results-row dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .results a { color: #175338; font-weight: 650; }
   </style>
   <script>
     window.surveyConfig = { url: "https://vczqmkfdgslkcjxvcnvn.supabase.co", publishableKey: "sb_publishable_cY_ODo_MlAdOP9f8FDK1TQ_rVvh9PD6" };
@@ -56,6 +65,62 @@
       <button type="submit">Enviar respuestas</button>
       <p id="status" role="status" aria-live="polite"></p>
     </form>
+    <section class="results" aria-labelledby="results-title">
+      <h2 id="results-title">Resultados de la encuesta</h2>
+      <p id="results-status" role="status">Cargando resultados…</p>
+      <div class="results-grid" id="results-grid" hidden>
+        <section><h3>Frecuencia de uso</h3><dl id="frequency-results"></dl></section>
+        <section><h3>Uso principal</h3><dl id="purpose-results"></dl></section>
+      </div>
+      <p><a href="https://supabase.com/dashboard/project/vczqmkfdgslkcjxvcnvn/editor">Consultar comentarios en Supabase</a></p>
+    </section>
   </main>
+  <script>
+    const resultsStatus = document.querySelector("#results-status");
+    const resultsGrid = document.querySelector("#results-grid");
+    let pendingResults;
+
+    async function loadResults() {
+      pendingResults?.abort();
+      const controller = new AbortController();
+      pendingResults = controller;
+
+      try {
+        const { url, publishableKey } = window.surveyConfig;
+        const endpoint = new URL("/rest/v1/rpc/github_survey_results", url);
+        const response = await fetch(endpoint, {
+          headers: { apikey: publishableKey },
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("No se pudieron cargar los resultados");
+        const results = await response.json();
+        for (const field of ["frequency", "purpose"]) {
+          const options = document.querySelector(`select[name="${field}"]`).options;
+          const rows = Array.from(options).filter(option => option.value).map(option => {
+            const row = document.createElement("div");
+            row.className = "results-row";
+            const label = document.createElement("dt");
+            label.textContent = option.textContent;
+            const count = document.createElement("dd");
+            count.textContent = results[field][option.value] ?? 0;
+            row.append(label, count);
+            return row;
+          });
+          document.querySelector(`#${field}-results`).replaceChildren(...rows);
+        }
+        resultsStatus.textContent = results.total === 1 ? "1 respuesta recibida" : `${results.total} respuestas recibidas`;
+        resultsGrid.hidden = false;
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          resultsGrid.hidden = true;
+          resultsStatus.textContent = "No se pudieron cargar los resultados. Recarga la página para volver a intentarlo.";
+        }
+      }
+    }
+
+    document.querySelector("form").addEventListener("reset", loadResults);
+    loadResults();
+  </script>
 </body>
 </html>
